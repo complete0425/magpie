@@ -13892,6 +13892,11 @@ func refusedInMessages(status int, msg, body []byte) []string {
 			return []string{f}
 		}
 	}
+	if m := propertyUnsupported.FindSubmatch(msg); m != nil {
+		if f := string(m[1]); !bytes.Equal(withoutMessageFields(body, f), body) {
+			return []string{f}
+		}
+	}
 	var fault any
 	if i := bytes.IndexByte(msg, '{'); i < 0 || decodeJSON(msg[i:], &fault) != nil {
 		return nil
@@ -13927,6 +13932,11 @@ func refusedInMessages(status int, msg, body []byte) []string {
 
 // fieldAtPosition is Kimi's refusal of a thinking field in a message.
 var fieldAtPosition = lazyre.New(`\bthe (reasoning_details|reasoning_content|reasoning) at position \d+\b`)
+
+// propertyUnsupported is a JSON-schema validator's refusal of a thinking
+// field in an assistant message, as Groq gives it for gpt-oss:
+// "'messages.2' : for 'role:assistant' the following must be satisfied[('messages.2' : property 'reasoning_content' is unsupported)]".
+var propertyUnsupported = lazyre.New(`(?i)\bproperty ['"](reasoning_content|reasoning_details|reasoning|reasoning_text)['"] is unsupported\b`)
 
 // badRequest is a status an upstream refuses a request's contents with.
 func badRequest(status int) bool {
